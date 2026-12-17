@@ -1,12 +1,12 @@
 
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Send, Upload, ArrowLeft } from "lucide-react";
 
-export default function ApplyPage() {
+function ApplyForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -20,7 +20,6 @@ export default function ApplyPage() {
     location: "",
     experience: "",
     coverLetter: "",
-    resume: "",
   });
 
   const [resumeName, setResumeName] = useState("");
@@ -40,6 +39,7 @@ export default function ApplyPage() {
       jobId,
       jobTitle,
       ...formData,
+      resumeName,
       submittedAt: new Date().toLocaleDateString(),
       status: "Pending",
     };
@@ -55,7 +55,7 @@ export default function ApplyPage() {
 
     alert("Your application has been submitted successfully!");
 
-    router.push("/job");
+    router.push("/my-applications");
   };
 
   return (
@@ -93,6 +93,7 @@ export default function ApplyPage() {
             <label className="mb-2 block text-sm text-gray-300">
               Full Name *
             </label>
+
             <input
               type="text"
               name="name"
@@ -109,6 +110,7 @@ export default function ApplyPage() {
               <label className="mb-2 block text-sm text-gray-300">
                 Email Address *
               </label>
+
               <input
                 type="email"
                 name="email"
@@ -124,6 +126,7 @@ export default function ApplyPage() {
               <label className="mb-2 block text-sm text-gray-300">
                 Phone Number *
               </label>
+
               <input
                 type="tel"
                 name="phone"
@@ -140,6 +143,7 @@ export default function ApplyPage() {
             <label className="mb-2 block text-sm text-gray-300">
               Current Location *
             </label>
+
             <input
               type="text"
               name="location"
@@ -155,6 +159,7 @@ export default function ApplyPage() {
             <label className="mb-2 block text-sm text-gray-300">
               Years of Experience *
             </label>
+
             <select
               name="experience"
               required
@@ -175,11 +180,14 @@ export default function ApplyPage() {
             <label className="mb-2 block text-sm text-gray-300">
               Upload Resume (PDF)
             </label>
+
             <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-white/20 bg-[#08080b] p-5 hover:border-indigo-500">
               <Upload className="text-indigo-400" />
+
               <span className="text-sm text-gray-400">
                 {resumeName || "Choose your resume PDF"}
               </span>
+
               <input
                 type="file"
                 accept=".pdf,application/pdf"
@@ -203,6 +211,7 @@ export default function ApplyPage() {
                 }}
               />
             </label>
+
             <p className="mt-2 text-xs text-gray-500">
               PDF format, maximum 5 MB.
             </p>
@@ -212,6 +221,7 @@ export default function ApplyPage() {
             <label className="mb-2 block text-sm text-gray-300">
               Cover Letter *
             </label>
+
             <textarea
               name="coverLetter"
               required
@@ -234,5 +244,19 @@ export default function ApplyPage() {
         </form>
       </div>
     </main>
+  );
+}
+
+export default function ApplyPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#08080b] flex items-center justify-center text-white">
+          Loading Application Form...
+        </div>
+      }
+    >
+      <ApplyForm />
+    </Suspense>
   );
 }

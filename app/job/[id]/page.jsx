@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -11,7 +12,7 @@ import {
   Building2,
 } from "lucide-react";
 
-const jobs = [
+const defaultJobs = [
   {
     id: "1",
     title: "Frontend Developer",
@@ -86,19 +87,51 @@ const jobs = [
   },
 ];
 
-export default function JobDetailsPage() {
+function JobDetailsContent() {
   const params = useParams();
+  const jobId = String(params.id);
+
+  const [jobs, setJobs] = useState(defaultJobs);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  // Load recruiter-posted jobs from localStorage
+  useEffect(() => {
+    try {
+      const storedJobs = JSON.parse(
+        localStorage.getItem("hireloopPostedJobs") || "[]"
+      );
+
+      const validStoredJobs = Array.isArray(storedJobs)
+        ? storedJobs
+        : [];
+
+      setJobs([...validStoredJobs, ...defaultJobs]);
+    } catch (error) {
+      console.error("Could not load jobs:", error);
+      setJobs(defaultJobs);
+    }
+
+    setIsLoaded(true);
+  }, []);
+
+  if (!isLoaded) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#08080b] text-white">
+        Loading Job Details...
+      </div>
+    );
+  }
 
   const job = jobs.find(
-    (item) => item.id === String(params.id)
+    (item) => String(item.id) === jobId
   );
 
   if (!job) {
     return (
-      <div className="min-h-screen bg-[#08080b] text-white flex flex-col items-center justify-center px-5">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#08080b] px-5 text-white">
         <h1 className="text-3xl font-bold">Job Not Found</h1>
 
-        <p className="text-gray-400 mt-3">
+        <p className="mt-3 text-gray-400">
           Sorry, this job does not exist.
         </p>
 
@@ -112,13 +145,15 @@ export default function JobDetailsPage() {
     );
   }
 
+  const skills = Array.isArray(job.skills) ? job.skills : [];
+
   return (
-    <main className="min-h-screen bg-[#08080b] text-white px-5 py-12">
-      <div className="max-w-4xl mx-auto">
+    <main className="min-h-screen bg-[#08080b] px-5 py-12 text-white">
+      <div className="mx-auto max-w-4xl">
 
         <Link
           href="/job"
-          className="inline-flex items-center gap-2 text-gray-400 hover:text-white mb-8"
+          className="mb-8 inline-flex items-center gap-2 text-gray-400 hover:text-white"
         >
           <ArrowLeft size={18} />
           Back to Browse Jobs
@@ -127,70 +162,86 @@ export default function JobDetailsPage() {
         <div className="rounded-3xl border border-white/10 bg-[#111116] p-6 sm:p-10">
 
           <span className="inline-block rounded-full bg-indigo-500/15 px-4 py-2 text-sm text-indigo-400">
-            {job.category}
+            {job.category || "Other"}
           </span>
 
-          <h1 className="mt-5 text-3xl sm:text-4xl font-bold">
+          <h1 className="mt-5 text-3xl font-bold sm:text-4xl">
             {job.title}
           </h1>
 
           <div className="mt-4 flex items-center gap-2 text-gray-400">
             <Building2 size={18} />
-            {job.company}
+            {job.company || "Your Company"}
           </div>
 
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Job Information */}
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
 
             <div className="rounded-xl bg-white/5 p-4">
-              <MapPin className="text-indigo-400 mb-3" />
+              <MapPin className="mb-3 text-indigo-400" />
               <p className="text-sm text-gray-400">Location</p>
-              <p className="mt-1 font-medium">{job.location}</p>
+              <p className="mt-1 font-medium">
+                {job.location || "Not specified"}
+              </p>
             </div>
 
             <div className="rounded-xl bg-white/5 p-4">
-              <Briefcase className="text-indigo-400 mb-3" />
+              <Briefcase className="mb-3 text-indigo-400" />
               <p className="text-sm text-gray-400">Job Type</p>
-              <p className="mt-1 font-medium">{job.type}</p>
+              <p className="mt-1 font-medium">
+                {job.type || "Not specified"}
+              </p>
             </div>
 
             <div className="rounded-xl bg-white/5 p-4">
-              <Banknote className="text-indigo-400 mb-3" />
+              <Banknote className="mb-3 text-indigo-400" />
               <p className="text-sm text-gray-400">Salary</p>
-              <p className="mt-1 font-medium">{job.salary}</p>
+              <p className="mt-1 font-medium">
+                {job.salary || "Not specified"}
+              </p>
             </div>
 
           </div>
 
+          {/* Description */}
           <div className="mt-10">
             <h2 className="text-2xl font-bold">
               Job Description
             </h2>
 
             <p className="mt-4 leading-8 text-gray-400">
-              {job.description}
+              {job.description || "No description available."}
             </p>
           </div>
 
+          {/* Skills */}
           <div className="mt-10">
             <h2 className="text-2xl font-bold">
               Required Skills
             </h2>
 
             <div className="mt-4 flex flex-wrap gap-3">
-              {job.skills.map((skill) => (
-                <span
-                  key={skill}
-                  className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-gray-300"
-                >
-                  {skill}
-                </span>
-              ))}
+              {skills.length > 0 ? (
+                skills.map((skill, index) => (
+                  <span
+                    key={index}
+                    className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-gray-300"
+                  >
+                    {skill}
+                  </span>
+                ))
+              ) : (
+                <p className="text-gray-400">
+                  Skills not specified.
+                </p>
+              )}
             </div>
           </div>
 
+          {/* Apply Button */}
           <Link
-            href={`/apply?jobId=${job.id}&title=${encodeURIComponent(job.title)}`}
-            className="mt-10 block w-full rounded-xl bg-indigo-600 py-4 text-center font-semibold hover:bg-indigo-500 transition"
+            href={`/apply?jobId=${encodeURIComponent(String(job.id))}&title=${encodeURIComponent(job.title)}`}
+            className="mt-10 block w-full rounded-xl bg-indigo-600 py-4 text-center font-semibold transition hover:bg-indigo-500"
           >
             Apply Now
           </Link>
@@ -198,5 +249,19 @@ export default function JobDetailsPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function JobDetailsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#08080b] text-white">
+          Loading Job Details...
+        </div>
+      }
+    >
+      <JobDetailsContent />
+    </Suspense>
   );
 }

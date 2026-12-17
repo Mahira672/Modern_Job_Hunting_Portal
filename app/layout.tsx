@@ -1,4 +1,6 @@
+
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "./components/Navbar";
@@ -19,7 +21,9 @@ export const metadata: Metadata = {
     "HireLoop connects top talent with world-class companies. Browse curated opportunities and land your next role faster.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: LayoutProps<"/">) {
   return (
     <html
       lang="en"
@@ -27,8 +31,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-[#08080b] text-white">
-        <Navbar />
+
+        <Suspense
+          fallback={<div className="h-16 bg-black" />}
+        >
+          <Navbar />
+        </Suspense>
+
         {children}
+
       </body>
     </html>
   );
